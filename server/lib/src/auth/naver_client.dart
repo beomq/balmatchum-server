@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -138,6 +139,9 @@ class NaverClient {
       if (response.statusCode != 200) {
         throw const FormatException('Revocation failed');
       }
+    } on TimeoutException {
+      // The caller's shared budget is spent; it must not try another grant.
+      rethrow;
     } catch (_) {
       throw LoginException(code: 'naverRevocationFailed');
     }

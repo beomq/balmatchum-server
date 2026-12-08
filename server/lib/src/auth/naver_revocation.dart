@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
@@ -32,6 +34,10 @@ Future<void> revokeNaverAccount(
     try {
       await client.revoke(grant.refreshToken, timeout: remaining);
       return;
+    } on TimeoutException {
+      // A timeout spends the budget even if the timer fires a few ms before
+      // the stopwatch reaches it; never start another grant on the remainder.
+      break;
     } on LoginException {
       // Try another retained credential, but never reset the timeout budget.
     }
