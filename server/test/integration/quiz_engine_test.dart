@@ -21,6 +21,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import '../test_utils/ad_test_keys.dart';
 import '../test_utils/quiz_fixture.dart';
 
@@ -32,6 +33,7 @@ class _Token implements api.ClientAuthKeyProvider {
 }
 
 void main() {
+  useHarnessListeners();
   late Directory directory;
   late Serverpod pod;
   late Session admin;

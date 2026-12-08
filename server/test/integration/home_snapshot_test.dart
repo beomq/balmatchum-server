@@ -14,6 +14,8 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
+
 class _Token implements api.ClientAuthKeyProvider {
   _Token(this.value);
   final String value;
@@ -48,6 +50,7 @@ String _summary(HomeSnapshot s) =>
     'last.granted=${s.recentDays.last.grantedPoints}';
 
 void main() {
+  useHarnessListeners();
   group('Home snapshot from one read transaction', () {
     late Directory directory;
     late Serverpod pod;

@@ -26,6 +26,7 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     hide Protocol;
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import '../test_utils/quiz_fixture.dart';
 import '../unit/billing/billing_fixture.dart' as billing;
 
@@ -33,6 +34,7 @@ const _ownerTables = normalizedTables;
 const _restrict = ['billing_account', 'billing_purchase', 'external_identity'];
 
 void main() {
+  useHarnessListeners();
   late Directory directory;
   late Serverpod pod;
   late Session session;

@@ -23,6 +23,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import '../unit/billing/billing_fixture.dart' as fixture;
 import '../test_utils/ad_test_keys.dart';
 import '../test_utils/quiz_fixture.dart';
@@ -38,6 +39,7 @@ const bound = Duration(seconds: 10);
 final identityKey = base64Encode(List.filled(32, 42));
 
 void main() {
+  useHarnessListeners();
   late generated.Serverpod pod;
   late Session admin;
   late Directory directory;

@@ -18,6 +18,7 @@ import 'package:test/test.dart';
 
 import '../test_utils/async_fixture.dart';
 import '../test_utils/http_test_postgres.dart';
+import '../test_utils/harness_listeners.dart';
 import '../test_utils/kakao_test_keys.dart';
 
 class _Token implements api.ClientAuthKeyProvider {
@@ -48,6 +49,7 @@ final _unauthorized = throwsA(
 );
 
 void main() {
+  useHarnessListeners();
   late generated.Serverpod pod;
   late Session session;
   late HttpTestPostgres postgres;

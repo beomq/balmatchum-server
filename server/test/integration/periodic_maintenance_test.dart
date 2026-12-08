@@ -12,7 +12,10 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
+
 void main() {
+  useHarnessListeners();
   late Directory directory;
   late generated.Serverpod pod;
   late Session admin;

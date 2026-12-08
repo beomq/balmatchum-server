@@ -14,6 +14,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const date = '2026-10-14';
@@ -47,6 +48,7 @@ class _Token implements api.ClientAuthKeyProvider {
 }
 
 void main() {
+  useHarnessListeners();
   test('all library ledger inserts use the balance helper', () async {
     final inserts = <String>[];
     await for (final entity in Directory('lib').list(recursive: true)) {
