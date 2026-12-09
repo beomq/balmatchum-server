@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:balmatchum_client/balmatchum_client.dart' as api;
 import 'package:balmatchum_server/src/auth/auth_setup.dart';
@@ -15,8 +14,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
+import 'package:serverpod_test/serverpod_test.dart' show TestDatabaseManager;
 import 'package:test/test.dart';
 
+import '../test_utils/async_fixture.dart';
+import '../test_utils/http_test_postgres.dart';
 import '../test_utils/kakao_test_keys.dart';
 import '../test_utils/social_test_config.dart';
 
@@ -42,7 +44,8 @@ final _unauthorized = throwsA(isA<api.ServerpodClientUnauthorized>());
 void main() {
   late generated.Serverpod pod;
   late Session admin;
-  late Directory database;
+  late HttpTestPostgres postgres;
+  late AsyncFixture fixture;
   late DateTime now;
   late Clock clock;
   final clients = <api.Client>[];
@@ -64,6 +67,12 @@ void main() {
   Completer<void>? releaseExchange;
   Completer<void>? revokeEntered;
   Completer<void>? releaseRevoke;
+
+  setUpAll(() async {
+    postgres = HttpTestPostgres();
+    await postgres.started;
+  });
+  tearDownAll(() => postgres.dispose());
 
   Map<String, String> passwords() => {
     ...socialTestPasswords(),
@@ -179,35 +188,48 @@ void main() {
     bool configured = true,
     String pepper = 'naver-test-pepper',
   }) async {
-    database = await Directory.systemTemp.createTemp('naver-');
-    pod = generated.Serverpod(
-      ['--mode=test', '--apply-migrations'],
-      configOverride: (config) => config.copyWith(
-        database: PostgresDatabaseConfig.embedded(
-          dataPath: '${database.path}/pgdata',
-          name: 'naver_http',
-          maxConnectionCount: 10,
-        ),
-      ),
-    );
-    configureAuth(
-      pod,
-      sessionPepper: pepper,
-      audience: 'test-kakao-client',
-      issuer: 'https://kauth.kakao.com',
-      loadJwks: () async => KakaoTestKeys.jwks(),
-      providerPassword: (key) => configured ? passwords()[key] : null,
-      clock: clock,
-      cleanupSessions: (session, owner) async {
-        if (cleanupFails) throw StateError('injected cleanup failure');
-        await removeOlderSessions(session, owner);
+    final name = TestDatabaseManager.generateDatabaseName();
+    final databases = TestDatabaseManager(postgres.config);
+    generated.Serverpod? openedPod;
+    Session? openedSession;
+    fixture = AsyncFixture(
+      start: () async {
+        await databases.createEmptyDatabase(name);
+        final server = generated.Serverpod(
+          ['--mode=test', '--apply-migrations'],
+          configOverride: (config) => config.copyWith(
+            database: postgres.forDatabase(name),
+          ),
+        );
+        pod = openedPod = server;
+        configureAuth(
+          server,
+          sessionPepper: pepper,
+          audience: 'test-kakao-client',
+          issuer: 'https://kauth.kakao.com',
+          loadJwks: () async => KakaoTestKeys.jwks(),
+          providerPassword: (key) => configured ? passwords()[key] : null,
+          clock: clock,
+          cleanupSessions: (session, owner) async {
+            if (cleanupFails) throw StateError('injected cleanup failure');
+            await removeOlderSessions(session, owner);
+          },
+        );
+        await http.runWithClient(
+          () => withClock(clock, () => server.start(runInGuardedZone: false)),
+          () => MockClient(external),
+        );
+        admin = openedSession = await server.createSession(
+          enableLogging: false,
+        );
+      },
+      stop: () async {
+        await openedSession?.close();
+        await openedPod?.shutdown(exitProcess: false);
+        await databases.dropDatabase(name);
       },
     );
-    await http.runWithClient(
-      () => withClock(clock, () => pod.start(runInGuardedZone: false)),
-      () => MockClient(external),
-    );
-    admin = await pod.createSession(enableLogging: false);
+    await fixture.started;
   }
 
   Future<api.NaverLoginChallenge> begin(
@@ -278,9 +300,7 @@ void main() {
       caller.close();
     }
     clients.clear();
-    await admin.close();
-    await pod.shutdown(exitProcess: false);
-    await database.delete(recursive: true);
+    await fixture.dispose();
   });
 
   for (final missing in ['provider', 'pepper']) {

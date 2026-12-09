@@ -13,8 +13,11 @@ import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 import 'package:http/http.dart' as http;
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
+import 'package:serverpod_test/serverpod_test.dart' show TestDatabaseManager;
 import 'package:test/test.dart';
 
+import '../test_utils/async_fixture.dart';
+import '../test_utils/http_test_postgres.dart';
 import '../test_utils/kakao_test_keys.dart';
 
 class _Token implements api.ClientAuthKeyProvider {
@@ -46,11 +49,17 @@ final _unauthorized = throwsA(
 
 void main() {
   late generated.Serverpod pod;
-  late Directory database;
   late Session session;
+  late HttpTestPostgres postgres;
+  late AsyncFixture fixture;
   late DateTime now;
   late Clock fakeClock;
   final clients = <api.Client>[];
+  setUpAll(() async {
+    postgres = HttpTestPostgres();
+    await postgres.started;
+  });
+  tearDownAll(() => postgres.dispose());
   api.Client client([String? token]) {
     final result = api.Client('http://localhost:${pod.server.port}/');
     if (token != null) result.authKeyProvider = _Token(token);
@@ -84,28 +93,42 @@ void main() {
     Future<void> Function(Session, UuidValue) cleanupSessions =
         removeOlderSessions,
   }) async {
-    database = await Directory.systemTemp.createTemp('kakao-http-');
-    pod = generated.Serverpod(
-      ['--mode=test', '--apply-migrations'],
-      configOverride: (config) => config.copyWith(
-        database: PostgresDatabaseConfig.embedded(
-          dataPath: '${database.path}/pgdata',
-          name: 'kakao_http',
-          maxConnectionCount: 10,
-        ),
-      ),
+    final name = TestDatabaseManager.generateDatabaseName();
+    final databases = TestDatabaseManager(postgres.config);
+    generated.Serverpod? openedPod;
+    Session? openedSession;
+    fixture = AsyncFixture(
+      start: () async {
+        await databases.createEmptyDatabase(name);
+        final server = generated.Serverpod(
+          ['--mode=test', '--apply-migrations'],
+          configOverride: (config) => config.copyWith(
+            database: postgres.forDatabase(name),
+          ),
+        );
+        pod = openedPod = server;
+        configureAuth(
+          server,
+          audience: audience,
+          issuer: issuer,
+          sessionPepper: pepper,
+          clock: fakeClock,
+          cleanupSessions: cleanupSessions,
+          loadJwks: loadJwks ?? () async => KakaoTestKeys.jwks(),
+        );
+        await withClock(
+          fakeClock,
+          () => server.start(runInGuardedZone: false),
+        );
+        session = openedSession = await server.createSession();
+      },
+      stop: () async {
+        await openedSession?.close();
+        await openedPod?.shutdown(exitProcess: false);
+        await databases.dropDatabase(name);
+      },
     );
-    configureAuth(
-      pod,
-      audience: audience,
-      issuer: issuer,
-      sessionPepper: pepper,
-      clock: fakeClock,
-      cleanupSessions: cleanupSessions,
-      loadJwks: loadJwks ?? () async => KakaoTestKeys.jwks(),
-    );
-    await withClock(fakeClock, () => pod.start(runInGuardedZone: false));
-    session = await pod.createSession();
+    await fixture.started;
   }
 
   setUp(() {
@@ -117,9 +140,7 @@ void main() {
       caller.close();
     }
     clients.clear();
-    await session.close();
-    await pod.shutdown(exitProcess: false);
-    await database.delete(recursive: true);
+    await fixture.dispose();
   });
 
   // First in this isolate: no previous AuthServices singleton may hide a
