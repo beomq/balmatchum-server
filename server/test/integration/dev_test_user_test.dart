@@ -11,6 +11,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import '../../bin/dev_test_user.dart' as cli;
 import 'test_tools/serverpod_test_tools.dart';
 
@@ -22,6 +23,7 @@ class _Token implements api.ClientAuthKeyProvider {
 }
 
 void main() {
+  useHarnessListeners();
   withServerpod('Outside the fixture database', (builder, endpoints) {
     test('bootstrap refuses to create users or credits', () async {
       // Given a normal test database, not the isolated development fixture.

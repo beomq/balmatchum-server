@@ -6,6 +6,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const vest = 'vest-low-v';
@@ -15,6 +16,7 @@ Matcher productError(String code) =>
     throwsA(isA<ProductException>().having((e) => e.code, 'code', code));
 
 void main() {
+  useHarnessListeners();
   withServerpod('Vest outfit purchases', (builder, endpoints) {
     late TestSessionBuilder owner;
     late Session session;

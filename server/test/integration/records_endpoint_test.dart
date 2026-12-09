@@ -9,6 +9,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 GpsRecordInput record() => GpsRecordInput(
@@ -41,6 +42,7 @@ Matcher failsWith(String code) => throwsA(
 );
 
 void main() {
+  useHarnessListeners();
   withServerpod('Owner-scoped GPS records', (builder, endpoints) {
     final owner = builder.copyWith(
       authentication: AuthenticationOverride.authenticationInfo(

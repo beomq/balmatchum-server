@@ -6,6 +6,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import '../test_utils/memory_photo_store.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
@@ -13,6 +14,7 @@ Matcher photoError(String code) =>
     throwsA(isA<PhotoException>().having((e) => e.code, 'code', code));
 
 void main() {
+  useHarnessListeners();
   withServerpod('Photo upload', (builder, endpoints) {
     late MemoryPhotoStore store;
     final a = builder.copyWith(

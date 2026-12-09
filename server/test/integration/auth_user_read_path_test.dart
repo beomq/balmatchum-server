@@ -12,6 +12,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import '../test_utils/quiz_fixture.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
@@ -39,6 +40,7 @@ class _QuerySession extends InternalSession {
 }
 
 void main() {
+  useHarnessListeners();
   withServerpod('AuthUser read paths', (builder, endpoints) {
     late Session session;
     late UuidValue id;

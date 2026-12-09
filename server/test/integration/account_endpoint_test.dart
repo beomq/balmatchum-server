@@ -15,6 +15,8 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
+
 class _Token implements api.ClientAuthKeyProvider {
   _Token(this.value);
   final String value;
@@ -40,6 +42,7 @@ const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 void main() {
+  useHarnessListeners();
   group('Atomic self account deletion with real authentication', () {
     late Directory directory;
     late Serverpod pod;

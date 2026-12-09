@@ -3,12 +3,18 @@ import 'dart:io';
 
 import 'package:balmatchum_server/src/auth/auth_setup.dart';
 import 'package:balmatchum_server/src/auth/dev_test_user.dart';
+import 'package:balmatchum_server/src/dev/harness_listener_io.dart';
 import 'package:balmatchum_server/src/generated/serverpod.dart';
 
 import 'dev_test_user.dart' show prepareDevTestOutput;
 
 /// Disposable loopback server for the mobile integration harness.
-Future<void> main(List<String> args) async {
+Future<void> main(List<String> args) => IOOverrides.runWithIOOverrides(
+  () => _run(args),
+  HarnessListenerIO(),
+);
+
+Future<void> _run(List<String> args) async {
   if (args.length != 1 || args.single != '--mode=development') {
     stderr.writeln('Explicit development mode required.');
     exitCode = 1;

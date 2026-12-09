@@ -9,6 +9,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 final createdAt = DateTime.utc(2026, 10, 27);
@@ -38,6 +39,7 @@ WardrobeItemView itemOf(WardrobeStore store, String itemId) =>
     store.items.singleWhere((i) => i.itemId == itemId);
 
 void main() {
+  useHarnessListeners();
   withServerpod('Wardrobe items, sets and season sets', (builder, endpoints) {
     late TestSessionBuilder owner;
     late Session session;

@@ -4,6 +4,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 /// Thrown by an entry point while the startup schema check has not passed.
@@ -21,6 +22,7 @@ GpsRecordInput _record() => GpsRecordInput(
 );
 
 void main() {
+  useHarnessListeners();
   withServerpod('Startup schema guard', (builder, endpoints) {
     final user = builder.copyWith(
       authentication: AuthenticationOverride.authenticationInfo(

@@ -19,6 +19,7 @@ import 'package:test/test.dart';
 
 import '../test_utils/async_fixture.dart';
 import '../test_utils/http_test_postgres.dart';
+import '../test_utils/harness_listeners.dart';
 import '../test_utils/kakao_test_keys.dart';
 import '../test_utils/social_test_config.dart';
 
@@ -42,6 +43,7 @@ Matcher _error(String code) => throwsA(
 final _unauthorized = throwsA(isA<api.ServerpodClientUnauthorized>());
 
 void main() {
+  useHarnessListeners();
   late generated.Serverpod pod;
   late Session admin;
   late HttpTestPostgres postgres;

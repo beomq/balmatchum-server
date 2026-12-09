@@ -17,6 +17,7 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     hide Protocol;
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import '../test_utils/kakao_test_keys.dart';
 import '../test_utils/memory_photo_store.dart';
 
@@ -47,6 +48,7 @@ Map<String, Set<String>> _userTables() => {
 };
 
 void main() {
+  useHarnessListeners();
   late Directory directory;
   late Serverpod pod;
   late Session admin;

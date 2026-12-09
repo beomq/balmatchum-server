@@ -17,6 +17,7 @@ import 'package:serverpod_auth_idp_server/providers/apple.dart';
 import 'package:serverpod_auth_idp_server/providers/google.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import '../test_utils/kakao_test_keys.dart';
 import '../test_utils/social_test_config.dart';
 
@@ -34,6 +35,7 @@ const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 void main() {
+  useHarnessListeners();
   late generated.Serverpod pod;
   late Session admin;
   late Directory directory;

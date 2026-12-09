@@ -10,8 +10,8 @@ import 'package:test/test.dart';
 
 import 'support/scratch_database.dart';
 
-// Starts the real server (bin/main.dart) once per case against a scratch
-// database and observes the process from outside: exit code, output, port.
+// Runs production startup through a loopback-only test entrypoint against a
+// scratch database and observes it from outside: exit code, output, port.
 const _tag = 'schema-guard-process';
 const _passed = 'Schema check passed: requests are accepted.';
 const _user = '0190c000-0000-7000-8000-00000000000a';
@@ -54,7 +54,7 @@ Future<bool> _accepts(int port) async {
   }
 }
 
-/// One `dart run bin/main.dart` with output captured line by line.
+/// One server startup with output captured line by line.
 class _Server {
   _Server._(this.process, this.port, this.label) {
     Future<void> pipe(
@@ -83,7 +83,13 @@ class _Server {
     final port = await _freePort();
     final process = await Process.start(
       Platform.resolvedExecutable,
-      ['run', 'bin/main.dart', '--mode', 'test', '--apply-migrations'],
+      [
+        'run',
+        'test/integration/support/schema_guard_server.dart',
+        '--mode',
+        'test',
+        '--apply-migrations',
+      ],
       environment: {
         'SERVERPOD_DATABASE_NAME': database,
         'SERVERPOD_API_SERVER_PORT': '$port',

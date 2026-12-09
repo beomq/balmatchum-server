@@ -10,6 +10,8 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
+
 class _Token implements api.ClientAuthKeyProvider {
   _Token(this.value);
   final String value;
@@ -19,6 +21,7 @@ class _Token implements api.ClientAuthKeyProvider {
 }
 
 void main() {
+  useHarnessListeners();
   final reviewClock = Clock.fixed(DateTime.utc(2026, 10, 27, 3));
   late QuizBank bank;
   late Directory directory;

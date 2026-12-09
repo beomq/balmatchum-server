@@ -7,6 +7,8 @@ import 'package:clock/clock.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
+
 Iterable<Map<String, dynamic>> _nodes(Map<String, dynamic> node) sync* {
   yield node;
   for (final child in (node['Plans'] as List?) ?? const []) {
@@ -15,6 +17,7 @@ Iterable<Map<String, dynamic>> _nodes(Map<String, dynamic> node) sync* {
 }
 
 void main() {
+  useHarnessListeners();
   late Directory directory;
   late generated.Serverpod pod;
   late Session session;

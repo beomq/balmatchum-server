@@ -11,6 +11,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/harness_listeners.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 ProfileInput input() => ProfileInput(
@@ -31,6 +32,7 @@ class _Token implements api.ClientAuthKeyProvider {
 }
 
 void main() {
+  useHarnessListeners();
   withServerpod('Profile read path', (builder, endpoints) {
     test(
       'getProfile completes while another session holds the account lock',
