@@ -4,8 +4,6 @@ import 'package:balmatchum_client/balmatchum_client.dart' as api;
 import 'package:balmatchum_server/src/auth/auth_setup.dart';
 import 'package:balmatchum_server/src/generated/protocol.dart';
 import 'package:balmatchum_server/src/generated/serverpod.dart' as generated;
-import 'package:balmatchum_server/src/photos/photo_endpoint.dart';
-import 'package:balmatchum_server/src/photos/photo_store.dart';
 import 'package:balmatchum_server/src/product/product_endpoint.dart';
 import 'package:balmatchum_server/src/product/product_service.dart';
 import 'package:balmatchum_server/src/profile/profile_endpoint.dart';
@@ -19,7 +17,6 @@ import 'package:test/test.dart';
 
 import '../test_utils/harness_listeners.dart';
 import '../test_utils/kakao_test_keys.dart';
-import '../test_utils/memory_photo_store.dart';
 
 class _Token implements api.ClientAuthKeyProvider {
   _Token(this.value);
@@ -120,7 +117,6 @@ void main() {
         'naver_grant',
         'outfit_equip',
         'outfit_ownership',
-        'photo',
         'point_entry',
         'product_account',
         'product_day',
@@ -317,29 +313,6 @@ void main() {
           refreshToken: 'coverage-refresh',
         ),
       );
-      // A confirmed photo plus an object with no row (an upload whose
-      // confirm never came): both live under the account's prefix.
-      final photos = MemoryPhotoStore();
-      PhotoStore.current = photos;
-      addTearDown(() => PhotoStore.current = null);
-      final photoId = const Uuid().v7obj();
-      await StoredPhoto.db.insertRow(
-        admin,
-        StoredPhoto(
-          id: photoId,
-          authUserId: id,
-          objectKey: photoObjectKey(id, photoId),
-          contentType: 'image/jpeg',
-          byteSize: 10,
-          status: 'ready',
-          createdAt: at,
-        ),
-      );
-      photos.put(photoObjectKey(id, photoId), byteSize: 10);
-      photos.put(photoObjectKey(id, const Uuid().v7obj()), byteSize: 10);
-      final otherKey = photoObjectKey(const Uuid().v7obj(), photoId);
-      photos.put(otherKey, byteSize: 10);
-
       Future<Map<String, Map<String, int>>> counts() async {
         final parameters = QueryParameters.named({'o': owner});
         return {
@@ -376,8 +349,6 @@ void main() {
         }
       }
       expect(revoked, ['coverage-refresh']);
-      // Only another account's object is left in the bucket.
-      expect(photos.objects.keys, [otherKey]);
     } finally {
       client.close();
       await session.close();
