@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:balmatchum_client/balmatchum_client.dart' as api;
@@ -154,7 +155,7 @@ void main() {
         try {
           await parked.future.timeout(_bound);
           // Another session commits +7 and -3 while day and wallet are read
-          // but themes, outfits and recentDays are not yet.
+          // but themes and outfits are not yet.
           final grant = await _at(
             () => endpoint.claimDay(writer, _date, 'claim', 1),
           );
@@ -194,6 +195,22 @@ void main() {
         expect(next.recentDays.last.toJson(), next.day.toJson());
       },
     );
+
+    test('home protocol with a granted day matches the daily read', () async {
+      final a = await user();
+      await endpoint.registerStepStream(a.session, 'register', 0);
+      await _at(() => endpoint.submitSteps(a.session, _steps(7000)));
+      await _at(() => endpoint.claimDay(a.session, _date, 'claim', 1));
+      final day = await _at(() => endpoint.getDay(a.session, _date));
+
+      final snapshot = await _at(() => endpoint.getHomeSnapshot(a.session));
+
+      expect(day.grantedPoints, 70);
+      expect(
+        jsonEncode(snapshot.toJsonForProtocol()),
+        jsonEncode(snapshot.copyWith(day: day).toJsonForProtocol()),
+      );
+    });
 
     test('empty account reads defaults without creating state', () async {
       final a = await user();

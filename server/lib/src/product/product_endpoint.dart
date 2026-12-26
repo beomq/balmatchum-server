@@ -160,21 +160,22 @@ Future<HomeSnapshot> homeSnapshot(
 }) async {
   final today = localDate(clock.now());
   final profile = await s.getProfile();
-  final day = await s.view(await s.day(today), routes: false);
+  // listDays includes every date in order, even days without step data.
+  // Its last day is today's route-free home record.
+  final recentDays = await s.listDays(
+    localDate(dayStart(today).subtract(const Duration(days: 30))),
+    today,
+  );
   final wallet = await s.wallet();
   await afterWallet?.call();
   return HomeSnapshot(
     date: today,
     profile: profile,
-    day: day,
+    day: recentDays.last,
     wallet: wallet,
     themes: await s.themes(),
     outfits: await s.outfits(),
     wardrobe: await s.wardrobe(),
-    // Same window as the app's StepStreak.window: today and 30 days before.
-    recentDays: await s.listDays(
-      localDate(dayStart(today).subtract(const Duration(days: 30))),
-      today,
-    ),
+    recentDays: recentDays,
   );
 }
