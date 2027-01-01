@@ -5,6 +5,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../auth/login_attempt_cleanup.dart';
 import '../billing/billing_retention.dart';
+import '../billing/subscription_renewal.dart';
 import '../product/product_request_cleanup.dart';
 import '../wardrobe/gift_grants.dart';
 
@@ -12,13 +13,16 @@ typedef MaintenanceJob = Future<void> Function(Session session);
 
 /// Serverpod Cloud Starter disables future calls, so retention cleanup runs on
 /// an in-process timer instead. Each instance runs its own timer; the jobs are
-/// idempotent deletes, so overlapping instances only find fewer rows.
+/// idempotent, so overlapping instances only find fewer rows or ask a store
+/// the same question twice.
 const maintenanceInterval = Duration(hours: 1);
 
 const List<MaintenanceJob> retentionJobs = [
   purgeStaleProductRequests,
   deleteStaleLoginAttempts,
   purgeExpiredBillingRetention,
+  // Before the gifts: a renewed member found here receives this month's.
+  refreshLapsedSubscriptions,
   grantMonthlyGifts,
 ];
 
