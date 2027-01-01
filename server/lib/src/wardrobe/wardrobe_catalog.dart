@@ -330,12 +330,12 @@ String kstMonth(DateTime instant) {
   return '${local.year}-${local.month.toString().padLeft(2, '0')}';
 }
 
-/// From the 1st 00:00 KST to the last second of that month.
+/// Window includes its end, so keep the entire final second of the KST month.
 Window monthWindow(String month) {
   final [y, m] = [for (final part in month.split('-')) int.parse(part)];
   return Window(
     kst(y, m, 1),
-    kst(y, m + 1, 1).subtract(const Duration(seconds: 1)),
+    kst(y, m + 1, 1).subtract(const Duration(microseconds: 1)),
   );
 }
 

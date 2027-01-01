@@ -126,7 +126,8 @@ extension WardrobeService on ProductService {
   ) => WardrobeSeasonView(
     month: gift.month,
     releaseAt: gift.window.opensAt,
-    endsAt: gift.window.endsAt,
+    // The client contract reports the last whole second, not the cutoff.
+    endsAt: gift.window.endsAt.copyWith(millisecond: 0, microsecond: 0),
     open: gift.window.contains(o.now),
     granted: o.granted.contains(gift.month),
     resaleOpen: gift.resale?.contains(o.now) ?? false,

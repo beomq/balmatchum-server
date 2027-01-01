@@ -651,6 +651,43 @@ void main() {
       );
     });
 
+    test('a gift stays visible up to the next KST year', () async {
+      await as('maltese');
+      final midnight = kst(2027, 1, 1);
+      final last = await wardrobe(
+        midnight.subtract(const Duration(microseconds: 1)),
+      );
+      expect(setOf(last, 'holiday').season!.open, isTrue);
+      final next = await wardrobe(midnight);
+      expect(next.sets.map((s) => s.setId), isNot(contains('holiday')));
+      expect(setOf(next, 'winter').season!.open, isTrue);
+    });
+
+    test('a member pays nothing in the final fraction of January', () async {
+      await as('maltese');
+      await fund(500);
+      await subscribe(kst(2027, 1, 1), kst(2027, 3, 1));
+      final midnight = kst(2027, 2, 1);
+      final store = await at(
+        midnight.subtract(const Duration(milliseconds: 250)),
+        () => endpoints.wardrobe.purchaseSet(
+          owner,
+          'winter',
+          'tomato',
+          request(),
+        ),
+      );
+      expect(store.balance, 500);
+      expect(setOf(store, 'winter').season!.granted, isTrue);
+      expect(await debits(), isEmpty);
+      await at(midnight, () => grantMonthlyGifts(session));
+      await at(midnight, () => grantMonthlyGifts(session));
+      final next = await wardrobe(midnight);
+      expect(setOf(next, 'winter').season!.open, isFalse);
+      expect(setOf(next, 'seollal').season!.granted, isTrue);
+      expect(await debits(), isEmpty);
+    });
+
     test('the gift month follows KST calendar boundaries', () async {
       await as('dachshund');
       await subscribe(kst(2026, 11, 1), kst(2027, 6, 1));
