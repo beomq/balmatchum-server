@@ -23,6 +23,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/account_age.dart';
 import '../test_utils/harness_listeners.dart';
 import '../unit/billing/billing_fixture.dart' as fixture;
 import '../test_utils/ad_test_keys.dart';
@@ -73,6 +74,7 @@ void main() {
 
   Future<({api.Client client, String owner, String binding})> user() async {
     final u = await AuthServices.instance.authUsers.create(admin);
+    await backdateAccount(admin, u.id);
     final token = await AuthServices.instance.tokenManager.issueToken(
       admin,
       authUserId: u.id,

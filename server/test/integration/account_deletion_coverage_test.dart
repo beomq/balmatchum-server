@@ -15,6 +15,7 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     hide Protocol;
 import 'package:test/test.dart';
 
+import '../test_utils/account_age.dart';
 import '../test_utils/harness_listeners.dart';
 import '../test_utils/kakao_test_keys.dart';
 
@@ -153,6 +154,7 @@ void main() {
       );
       final id = login.authUserId;
       final owner = id.uuid;
+      await backdateAccount(session, id);
       client.authKeyProvider = _Token(login.token);
       session.updateAuthenticated(
         await AuthServices.instance.authenticationHandler(

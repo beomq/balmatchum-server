@@ -534,6 +534,18 @@ class ProductService {
         input.date.compareTo(localDate(clock.now())) > 0) {
       throw ProductException(code: 'invalidSnapshot');
     }
+    // Steps count from the day before the account was made; that one day covers
+    // a phone clock that is off at sign-up. An earlier day answers like a
+    // deleted one, which every app drops instead of sending it again.
+    final user = await AuthUser.db.findById(
+      session,
+      authUserId,
+      transaction: tx,
+    );
+    final firstDay = user!.createdAt.subtract(const Duration(days: 1));
+    if (input.date.compareTo(localDate(firstDay)) < 0) {
+      throw ProductException(code: 'dayDeleted');
+    }
     final value = await day(input.date);
     if (value.deleted) throw ProductException(code: 'dayDeleted');
     if (input.streamGeneration != account.streamGeneration) {

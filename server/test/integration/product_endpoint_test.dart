@@ -14,6 +14,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/account_age.dart';
 import '../test_utils/harness_listeners.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
@@ -189,6 +190,7 @@ void main() {
         session,
         AuthUser(
           id: UuidValue.fromString(session.authenticated!.userIdentifier),
+          createdAt: fixedNow,
           scopeNames: {},
         ),
       );
@@ -667,8 +669,12 @@ void main() {
 
     Future<Session> owner([String? id]) async {
       final s = await pod.createSession(enableLogging: false);
-      final userId =
-          id ?? (await AuthServices.instance.authUsers.create(s)).id.uuid;
+      var userId = id;
+      if (userId == null) {
+        final user = await AuthServices.instance.authUsers.create(s);
+        await backdateAccount(s, user.id);
+        userId = user.id.uuid;
+      }
       s.updateAuthenticated(
         AuthenticationInfo(userId, {}, authId: 'test'),
       );
@@ -1026,6 +1032,30 @@ void main() {
         expect(row.windows.single.throughUnits, 7);
       });
       expect((await endpoint.listThemes(s)).balance, 7);
+    });
+
+    test('steps count from the day before the account was made', () async {
+      final s = await owner();
+      await AuthUser.db.updateWhere(
+        s,
+        columnValues: (t) => [t.createdAt(fixedNow)],
+        where: (t) =>
+            t.id.equals(authUserIdOf(s.authenticated!.userIdentifier)),
+      );
+      await endpoint.registerStepStream(s, 'register', 0);
+      await at(() async {
+        for (final on in ['2026-10-12', '2025-10-14', '0001-01-01']) {
+          await expectLater(
+            endpoint.submitSteps(s, snapshot(10000, on: on)),
+            productError('dayDeleted'),
+          );
+        }
+        // The slack day for a wrong phone clock, and the sign-up day itself.
+        for (final on in ['2026-10-13', date]) {
+          final day = await endpoint.submitSteps(s, snapshot(100, on: on));
+          expect(day.claimablePoints, 1);
+        }
+      });
     });
 
     test('future dates never permit free or ad grants', () async {

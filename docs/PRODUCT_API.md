@@ -140,6 +140,8 @@ recentDays가 모두 그 이전 값이거나 모두 이후 값이라는 뜻이�
 세 DateTime은 UTC여야 한다. availability는 `confirmed`, `unknown`,
 `permissionUnavailable`, `pendingSync`, `queryFailed` 중 하나다.
 confirmed에는 0 이상의 total, 나머지에는 null을 보낸다.
+걸음은 계정을 만든 날(KST)의 하루 전부터 받는다. 더 이른 날짜는 삭제한 날과 같이 dayDeleted로
+답하며, 앱은 그 기록을 다시 보내지 않고 버린다.
 
 등록은 지갑의 현재 generation을 expectedGeneration으로 전달하는 CAS다. 등록 requestId와
 반환 generation을 계정별로 영속 저장한다. 매 snapshot마다 등록하면 안 된다.
