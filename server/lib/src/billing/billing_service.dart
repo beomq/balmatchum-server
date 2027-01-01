@@ -342,6 +342,9 @@ class BillingService {
         // A reference the store no longer knows is expired, not refunded; the
         // retained payment record copies this state. Like any expired row it
         // is queried again, so a misrouted 404 cannot become permanent.
+        // Without access there is nothing to end: keep the last real answer,
+        // so the hourly renewal check still sees an unanswered purchase.
+        if (!_active(row, clock.now().toUtc())) continue;
         await s.db.transaction((tx) async {
           final account = await _account(s, tx);
           if (account.binding != snapshot.binding ||

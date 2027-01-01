@@ -30,7 +30,10 @@ final _resting = Expando<Map<int, _Rest>>();
 /// store again once a subscription's known end has passed. What it answers is
 /// stored exactly as when the member opens the app; [grantMonthlyGifts] runs
 /// after this job and gives the running month's gift to those found active.
-Future<void> refreshLapsedSubscriptions(Session session) async {
+Future<void> refreshLapsedSubscriptions(
+  Session session, {
+  int batch = renewalBatch,
+}) async {
   final service = BillingService.instances[session.serverpod];
   if (service == null) return;
   final stores = {
@@ -38,7 +41,7 @@ Future<void> refreshLapsedSubscriptions(Session session) async {
     if (service.config.google case final google?) 'google': google.environment,
   };
   for (final MapEntry(key: store, value: environment) in stores.entries) {
-    await _refreshStore(session, service, store, environment);
+    await _refreshStore(session, service, store, environment, batch);
   }
 }
 
@@ -47,6 +50,7 @@ Future<void> _refreshStore(
   BillingService service,
   String store,
   BillingEnvironment environment,
+  int batch,
 ) async {
   final now = service.clock.now().toUtc();
   final resting = _resting[service] ??= {};
@@ -74,7 +78,7 @@ Future<void> _refreshStore(
                 (t.observedAt <= asked))) &
         (skipped.isEmpty ? Constant.bool(true) : t.id.notInSet(skipped)),
     orderBy: (t) => t.observedAt,
-    limit: renewalBatch,
+    limit: batch,
   );
   final owners = <UuidValue>{};
   var failures = 0;

@@ -95,6 +95,9 @@ void main() {
   /// References asked for, one entry per check, in order.
   final asked = <String>[];
   final down = <String>{};
+
+  /// References the store answers 404 for.
+  final gone = <String>{};
   var now = kst(2027, 1, 10);
   var sequence = 7000;
 
@@ -116,6 +119,9 @@ void main() {
     }
     if (down.contains(purchase.store) || down.contains(purchase.reference)) {
       return http.Response('unavailable', 503);
+    }
+    if (gone.contains(purchase.reference)) {
+      return http.Response('not found', 404);
     }
     return http.Response(
       jsonEncode(
@@ -223,6 +229,7 @@ void main() {
   setUp(() {
     store.clear();
     down.clear();
+    gone.clear();
     final settings = fixture.config();
     final time = Clock(() => now);
     http.Client client() => MockClient(wire);
@@ -288,6 +295,23 @@ void main() {
       expect(await subscriber(m.owner), isTrue);
     });
 
+    test('$name: a 404 long after the known end is asked again', () async {
+      final m = await member(name);
+      m.purchase.expires = kst(2027, 7, 10);
+      gone.add(m.purchase.reference);
+      await hour(kst(2027, 6, 20));
+      expect(asked, hasLength(1));
+      expect(await subscriber(m.owner), isFalse);
+      await hour(kst(2027, 6, 20, 1));
+      expect(asked, hasLength(1), reason: 'it rests first');
+
+      gone.clear();
+      await hour(kst(2027, 6, 20, 3));
+      expect(asked, hasLength(2));
+      expect(await subscriber(m.owner), isTrue);
+      expect(await gifts(m.owner), ['2027-06']);
+    });
+
     test('$name: a refund ends it and is not asked again', () async {
       final m = await member(name);
       await hour(kst(2027, 2, 1, 1));
@@ -349,14 +373,15 @@ void main() {
   }
 
   test('one run asks a bounded number, the next one the rest', () async {
-    for (var i = 0; i <= renewalBatch; i++) {
+    for (var i = 0; i < 3; i++) {
       (await member('google')).purchase.expires = kst(2027, 3, 10);
     }
-    await hour(kst(2027, 2, 10, 1));
-    expect(asked, hasLength(renewalBatch));
-    await hour(kst(2027, 2, 10, 2));
-    expect(asked.toSet(), hasLength(renewalBatch + 1));
-    expect(asked, hasLength(renewalBatch + 1));
+    now = kst(2027, 2, 10, 1);
+    await refreshLapsedSubscriptions(admin, batch: 2);
+    expect(asked, hasLength(2));
+    await refreshLapsedSubscriptions(admin, batch: 2);
+    expect(asked, hasLength(3));
+    expect(asked.toSet(), hasLength(3));
   });
 
   test('a store that fails is paused and the other one goes on', () async {
