@@ -366,16 +366,27 @@ class ProductService {
   }
 
   Future<List<PointEntry>> stepEntries(String fromDate, String toDate) =>
-      PointEntry.db.find(
-        session,
-        where: (t) =>
-            t.authUserId.equals(authUserId) &
-            (t.date >= fromDate) &
-            (t.date <= toDate) &
-            t.kind.equals('steps') &
-            t.policyVersion.equals(stepPolicyVersion),
-        transaction: tx,
-      );
+      _stepEntriesWhere((t) => (t.date >= fromDate) & (t.date <= toDate));
+
+  Future<List<PointEntry>> _stepEntriesWhere(
+    WhereExpressionBuilder<PointEntryTable> dates,
+  ) => PointEntry.db.find(
+    session,
+    where: (t) =>
+        t.authUserId.equals(authUserId) &
+        dates(t) &
+        t.kind.equals('steps') &
+        t.policyVersion.equals(stepPolicyVersion),
+    transaction: tx,
+  );
+
+  Map<String, List<PointEntry>> _byDate(List<PointEntry> grants) {
+    final entries = <String, List<PointEntry>>{};
+    for (final entry in grants) {
+      entries.putIfAbsent(entry.date!, () => []).add(entry);
+    }
+    return entries;
+  }
 
   Future<DailyRecord> view(
     ProductDay value, {
@@ -467,10 +478,7 @@ class ProductService {
       ))
         value.date: value,
     };
-    final entries = <String, List<PointEntry>>{};
-    for (final entry in await stepEntries(fromDate, toDate)) {
-      entries.putIfAbsent(entry.date!, () => []).add(entry);
-    }
+    final entries = _byDate(await stepEntries(fromDate, toDate));
     final days = <DailyRecord>[];
     for (var i = 0; i <= count; i++) {
       final date = localDate(start.add(Duration(days: i)));
@@ -676,7 +684,20 @@ class ProductService {
       limit: 100,
       transaction: tx,
     );
-    return [for (final value in values) await view(value, routes: false)];
+    if (values.isEmpty) return [];
+    // Deletion order can span years. Read only this page's dates, not a range.
+    final dates = values.map((day) => day.date).toSet();
+    final entries = _byDate(
+      await _stepEntriesWhere((t) => t.date.inSet(dates)),
+    );
+    return [
+      for (final value in values)
+        await view(
+          value,
+          routes: false,
+          entries: entries[value.date] ?? const [],
+        ),
+    ];
   }
 
   Future<RewardGrant> claim(
