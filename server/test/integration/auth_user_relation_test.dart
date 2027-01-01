@@ -26,6 +26,7 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     hide Protocol;
 import 'package:test/test.dart';
 
+import '../test_utils/account_age.dart';
 import '../test_utils/harness_listeners.dart';
 import '../test_utils/quiz_fixture.dart';
 import '../unit/billing/billing_fixture.dart' as billing;
@@ -133,6 +134,7 @@ void main() {
     final login = await bootstrapDevTestUser(session);
     final id = login.authUserId;
     final owner = id.uuid;
+    await backdateAccount(session, id);
     session.updateAuthenticated(AuthenticationInfo(owner, {}, authId: 'test'));
     final bank = fixtureBank();
     // Issuance requires each question's revision row; configureQuizBank

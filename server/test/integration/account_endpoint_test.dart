@@ -15,6 +15,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart';
 import 'package:test/test.dart';
 
+import '../test_utils/account_age.dart';
 import '../test_utils/harness_listeners.dart';
 
 class _Token implements api.ClientAuthKeyProvider {
@@ -55,6 +56,7 @@ void main() {
     user() async {
       final auth = AuthServices.instance;
       final user = await auth.authUsers.create(admin);
+      await backdateAccount(admin, user.id);
       final token = await auth.tokenManager.issueToken(
         admin,
         authUserId: user.id,
