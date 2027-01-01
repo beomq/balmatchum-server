@@ -231,6 +231,53 @@ void main() {
       },
     );
 
+    test('one ledger read preserves paid steps in deletion order', () async {
+      const earlier = '2026-01-02';
+      const later = '2026-10-30';
+      await ProductService.run(session, (s) async {
+        for (final (date, kind, policy, amount) in [
+          (earlier, 'steps', stepPolicyVersion, 7),
+          (earlier, 'steps', stepPolicyVersion, 3),
+          (earlier, 'steps', productFixtureLabel, 99),
+          (later, 'steps', stepPolicyVersion, 5),
+          (later, 'quiz', quizPolicyVersion, 2),
+        ]) {
+          await s.appendPointEntry(
+            PointEntry(
+              authUserId: id,
+              entryKey: '$date:$amount',
+              kind: kind,
+              date: date,
+              amount: amount,
+              policyVersion: policy,
+              createdAt: DateTime.utc(2026, 10, 31),
+            ),
+          );
+        }
+        await s.deleteDay('2026-03-01', 'first');
+        await s.deleteDay(later, 'second');
+        await s.deleteDay(earlier, 'third');
+        await s.deleteDay('2026-05-01', 'fourth');
+      });
+
+      final measured = _QuerySession(server: session.server);
+      addTearDown(measured.close);
+      measured.updateAuthenticated(
+        AuthenticationInfo(id.uuid, {}, authId: 'test'),
+      );
+      final page = await ProductEndpoint().listDeletions(measured, 1);
+
+      expect(page.map((d) => (d.date, d.grantedPoints)), [
+        (later, 5),
+        (earlier, 10),
+        ('2026-05-01', 0),
+      ]);
+      expect(
+        measured.queries.where((q) => q.contains('"point_entry"')),
+        hasLength(1),
+      );
+    });
+
     test(
       '8000-row tombstone fixture uses date index for saveConfirmed',
       () async {
