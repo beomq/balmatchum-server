@@ -95,6 +95,24 @@ identityHash, Google purchase token은 남기지 않는다. `purgeAfter`는 마�
 원문·URL 로그가 없다. 운영 PostgreSQL SQL/parameter 로깅, 프록시 request body 로깅,
 외부 APM의 구매 경로 수집은 별도로 비활성/마스킹해야 한다. 백업 삭제 정책은 별도다.
 
+## 갱신 재조회
+
+구독은 앱을 열지 않아도 스토어에서 갱신된다. 주기 작업 `refreshLapsedSubscriptions`
+(1시간마다, 서버 시작 때 한 번, 월 선물 지급보다 먼저)가 알고 있던 만료가 지난 구독을
+`getEntitlement`와 같은 경로로 스토어에 다시 묻고 답을 저장한다. 순번·잠금·승인 재시도도 같다.
+
+| 저장된 상태 | 다시 묻는 때 |
+| --- | --- |
+| `active`, `grace` | `expiresAt` / `graceExpiresAt`이 지난 뒤 |
+| `billingRetry`, `onHold`, `paused` | 마지막 관측 6시간 뒤마다, 회복하거나 끝날 때까지 |
+| `expired` | 만료 뒤 3일 동안 6시간마다(스토어 반영이 늦은 갱신) |
+| `revoked`, `pending` | 묻지 않음 |
+
+한 번에 스토어마다 계정 100개까지, 오래 묻지 않은 것부터다. 답을 얻지 못한 구매는 2·4·8·16·24시간
+쉬고, 한 스토어가 연속 세 번 응답하지 않으면 그 스토어는 다음 실행까지 쉰다. 다른 스토어는 계속한다.
+쉬는 시간은 메모리에만 두므로 재시작하면 한 번 더 물을 수 있다. 만료와 재조회 사이 최대 한 시간은
+비회원으로 보인다. 기간 중의 환불은 앱이 조회하거나 그 기간이 끝나야 알게 된다.
+
 ## HMAC 설정과 회전
 
 추가 비밀값 `SERVERPOD_PASSWORD_billingIdentityHmacKey`: 최소 32바이트 난수를
@@ -120,7 +138,7 @@ Apple은 false다. 활성 구매만 저장 commit 후 acknowledge한다. lifetim
 
 실패·프로세스 종료 시 `acknowledgementPending`을 유지한다. 다음 verify/restore/getEntitlement가
 신선한 스토어 관측 후 재시도한다. 승인 성공 후 DB 반영이 실패했어도 다음 조회에서
-스토어 acknowledged를 확인해 정리한다. 백그라운드 스케줄러는 이 증분에 없으므로
+스토어 acknowledged를 확인해 정리한다. 갱신 재조회는 만료가 지난 구독만 다루므로
 장기간 앱이 호출하지 않는 구매의 승인 마감 보장은 운영 후속 과제다. 삭제 후 늦은
 승인 완료는 행을 재생성하지 않는다.
 
